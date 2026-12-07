@@ -33,6 +33,16 @@
 - **ラリーの動画は何球も見つかります。** 動画の下の「フォアハンド 1」「フォアハンド 2」…から選びます。フォアとバックが混ざった動画では、どの球がどちらかは見分けません。
 - **ショットが違う 2 本は比べません。** 「A と B の違い」欄は、同じショットどうしのときだけ出ます。
 
+## ライブ リプレイ（試作）
+
+`docs/live.html` は、カメラで撮りながら骨格を読み、打った球を見つけて、決めた時間（すぐ・30 秒・1 分・2 分・3 分）のあとにその球だけを再生するページです。打ったあとベンチへ戻ってから自分の映像を見る、という使い方を想定しています。
+
+- **1 台で完結します。** 撮る端末がそのまま再生もします。映像は端末の外に出しません。撮影をやめると消えます。
+- **しくみ：** カメラの映像に骨格を描き込んだ絵を、8 秒ずつ、2 本を 4 秒ずらして録り続けます。球を見つけたら、インパクトの 2.5 秒前から 1.5 秒後までが入っている区切りを選び、その部分を 0.5 倍速で 2 回流します。
+- **球を見つける方法は、動画を選ぶほうと同じ計算です。** 直近 14 秒の骨格から探し、インパクトの 1.2 秒以上あとで確定します。フォームのチェックの結果も一緒に出します。
+- **実機での確認が要ります。** 計算部分はテストがありますが、カメラ・録画・再生は端末ごとに挙動が違います。開発機では、仮の映像を流して録画から再生までが動くことだけ確かめています。
+- **映るのは 1 人だけにします。** 複数人が映ると、誰の骨格を読むかは決められません。
+
 ## フォームのチェックの目安
 
 コメントは、角度が目安から外れたときに決まった文を出す仕組みです（AI による文章生成ではありません）。目安は、下の「プロの参考値」の分布にゆとりを足して決めています。数値と文は `docs/js/coaching.js` の `GUIDE` と `CHECKS` にまとまっているので、班の教え方に合わせて書き換えられます。
@@ -89,10 +99,10 @@ python -m http.server 8788 --directory tennis-form/docs
 
 ## テスト
 
-角度計算、サーブ検出、フォームのチェックの判定、プロのデータの集計のテストです。
+角度計算、サーブ検出、フォームのチェックの判定、プロのデータの集計、ライブ リプレイの球の検出のテストです。
 
 ```
-node --test tennis-form/tests/pose-math.test.mjs tennis-form/tests/coaching.test.mjs tennis-form/tests/pro-reference.test.mjs tennis-form/tests/compare.test.mjs tennis-form/tests/gate.test.mjs tennis-form/tests/strokes.test.mjs
+node --test tennis-form/tests/pose-math.test.mjs tennis-form/tests/coaching.test.mjs tennis-form/tests/pro-reference.test.mjs tennis-form/tests/compare.test.mjs tennis-form/tests/gate.test.mjs tennis-form/tests/strokes.test.mjs tennis-form/tests/live.test.mjs
 ```
 
 ## GitHub Pages で公開する
@@ -111,6 +121,9 @@ node --test tennis-form/tests/pose-math.test.mjs tennis-form/tests/coaching.test
 | `docs/js/coaching.js` | フォームのチェックの目安と定型コメント |
 | `docs/js/chart.js` | 折れ線グラフ |
 | `docs/js/overlay.js` | 2 本の骨格を重ねた図 |
+| `docs/live.html`・`docs/js/live.js` | ライブ リプレイの画面（カメラ、録画、遅らせ再生） |
+| `docs/js/live-core.js` | 撮りながら球を見つける計算、録画の区切りの選び方 |
+| `docs/js/landmarker.js` | 骨格検出の読み込み（ライブ リプレイ用） |
 | `docs/data/pro-reference.json` | プロの参考値（集計結果） |
 | `tools/` | プロの公開データから参考値を集計する道具 |
 | `tests/` | 計算・判定・集計のテスト |

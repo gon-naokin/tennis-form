@@ -459,3 +459,25 @@ button.link:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ショットによって出し分ける欄（「種類」はサーブのときだけ） */
 .clip-opts [data-only][hidden] { display: none; }
+
+/* ---- ライブ リプレイ（live.html） ---- */
+.live-opts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.live-opts label { display: grid; grid-template-columns: 7em 1fr; align-items: center; font-weight: 700; font-size: .9rem; color: var(--muted); }
+.live-opts select {
+  min-height: 44px; padding: 4px 10px; width: 100%; min-width: 0;
+  background: var(--surface); color: var(--fg); border: 2px solid var(--line); border-radius: 12px; font-weight: 700;
+}
+.live-stage { position: relative; background: #000000; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; min-height: 180px; }
+.live-stage video { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
+.live-idle {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center;
+  color: #ffffff; background: rgba(0, 0, 0, .6); font-weight: 700;
+}
+.live-view { display: block; width: 100%; max-height: 40vh; object-fit: contain; background: #000000; border-radius: 12px; }
+.live-shots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.live-shot { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.live-shot:last-child { border-bottom: 0; }
+.live-shot-name { font-weight: 700; }
+.live-shot-state { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* カメラの元映像。display:none にすると端末によってはコマが進まないので、見えない大きさで置いておく */
+.live-cam { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }

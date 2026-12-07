@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#332977">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<title>ライブ リプレイ | テニス フォームチェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="locked">
+
+<!-- 入口。パスワードが未設定か、この端末で一度通っていれば js/gate.js がすぐに閉じる -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="gate-cast" aria-hidden="true">
+      <img class="char" src="img/bear.png" alt="" width="307" height="360">
+      <img class="char bob" src="img/cat-serve.png" alt="" width="269" height="360">
+      <img class="char" src="img/girl-run.png" alt="" width="309" height="334">
+    </div>
+    <h1 class="gate-title">テニス フォームチェック</h1>
+    <p class="muted" id="gate-loading">読み込んでいます…</p>
+    <form id="gate-form" autocomplete="off" hidden>
+      <label class="gate-lead" for="gate-pass">あいことばを入れてね</label>
+      <input id="gate-pass" type="password" autocomplete="current-password" placeholder="パスワード" required>
+      <button type="submit" class="btn primary big" id="gate-submit">入る</button>
+      <p class="gate-error" id="gate-error" role="alert" hidden>パスワードが違います。</p>
+    </form>
+  </div>
+</div>
+
+<header class="top">
+  <div class="container top-inner">
+    <div>
+      <p class="eyebrow">テニス フォームチェック</p>
+      <h1>ライブ リプレイ</h1>
+      <p class="lead">撮りながら骨格を読み、打った球を少し遅らせて見せます。</p>
+    </div>
+    <img class="char char-top" src="img/star-racket.png" alt="" width="360" height="210">
+  </div>
+</header>
+
+<main class="container">
+  <p class="msg" id="live-msg" role="alert" hidden></p>
+
+  <section class="card" id="setup">
+    <div class="say say-hero">
+      <img class="char bob" src="img/cat-serve.png" alt="" width="269" height="360">
+      <p class="bubble">三脚に立てて、打ってみてね！<br><span class="bubble-sub">打った球を見つけて、決めた時間のあとに流すよ。</span></p>
+    </div>
+    <div class="live-opts">
+      <label>ショット <select id="opt-shot"></select></label>
+      <label>利き手 <select id="opt-hand"><option value="right">右</option><option value="left">左</option></select></label>
+      <label>向き <select id="opt-view"></select></label>
+      <label>遅らせる時間 <select id="opt-delay"></select></label>
+      <label>カメラ <select id="opt-camera"><option value="environment">背面（外側）</option><option value="user">前面（画面側）</option></select></label>
+    </div>
+    <button type="button" class="btn primary big" id="start">撮影を始める</button>
+    <p class="muted small">映像はこの端末の中だけで使います。どこにも送信・保存されず、撮影をやめると消えます。</p>
+    <details class="tips">
+      <summary>使い方のコツ</summary>
+      <ul>
+        <li>端末を三脚などで固定し、全身が入る位置に置く</li>
+        <li>映るのは打つ人 1 人だけにする（複数人が映ると取り違えます）</li>
+        <li>「向き」は、打つ人に対してカメラが真横か真後ろかを選ぶ</li>
+        <li>撮影中は画面を点けたままにする。充電しながらだと安心</li>
+        <li>直射日光の下では端末が熱くなるので、日陰に置く</li>
+      </ul>
+    </details>
+    <p class="center"><a href="./">← 撮った動画を選んで解析する</a></p>
+  </section>
+
+  <div id="live" hidden>
+    <section class="card">
+      <h2>リプレイ</h2>
+      <div class="live-stage">
+        <video id="replay" playsinline muted></video>
+        <p class="live-idle" id="idle">球を見つけると、決めた時間のあとにここで再生します。</p>
+      </div>
+      <p class="coach-summary" id="replay-info"></p>
+      <ul class="coach-items" id="replay-checks"></ul>
+    </section>
+
+    <section class="card">
+      <h2>球の一覧</h2>
+      <ul class="live-shots" id="shots"></ul>
+    </section>
+
+    <section class="card">
+      <h2>撮影中の映像</h2>
+      <canvas class="live-view" id="view"></canvas>
+      <p class="muted small" id="status"></p>
+      <button type="button" class="btn" id="stop">撮影をやめる</button>
+    </section>
+  </div>
+
+  <video class="live-cam" id="cam" playsinline muted aria-hidden="true"></video>
+</main>
+
+<script type="module" src="js/gate.js"></script>
+<script type="module" src="js/live.js"></script>
+</body>
+</html>
