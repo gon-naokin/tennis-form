@@ -5,6 +5,7 @@ import { BONES, JOINTS, armOf, toPoints } from './pose-math.js';
 import { SHOTS, VIEWS, momentNames } from './coaching.js';
 import { ShotWatcher, pickSegment, formatCountdown } from './live-core.js';
 import { createLandmarker } from './landmarker.js';
+import { RTC_CONFIG, encodeSignal, decodeSignal, waitForIce, waitForConnection } from './link.js';
 
 const SEGMENT_SECONDS = 8;   // 録画 1 区切りの長さ。2 本を半分ずらして録るので、4 秒の区間は必ずどれかに収まる
 const PRE = 2.5;             // インパクトの何秒前から見せるか
@@ -24,6 +25,8 @@ const dom = {
   start: $('#start'), stop: $('#stop'),
   camVideo: $('#cam'), canvas: $('#view'), status: $('#status'),
   replay: $('#replay'), idle: $('#idle'), info: $('#replay-info'), checks: $('#replay-checks'), shots: $('#shots'),
+  pair: $('#pair'), pairCopy: $('#pair-copy'), pairPaste: $('#pair-paste'), pairStatus: $('#pair-status'), pairManual: $('#pair-manual'),
+  pairOffer: $('#pair-offer'), pairText: $('#pair-text'), pairUse: $('#pair-use'), pairCancel: $('#pair-cancel'),
 };
 
 const pref = {
@@ -90,21 +93,28 @@ async function start() {
   pref.set('shot', options.shot); pref.set('view', options.view); pref.set('hand', options.hand);
   pref.set('live-delay', String(options.delay));
 
-  let stream = null;
+  let stream = null, pc = null;
   try {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('このブラウザではカメラを使えません。');
     if (typeof MediaRecorder === 'undefined') throw new Error('このブラウザでは録画ができません。');
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: options.facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-    });
+    if (options.facing === 'remote') {
+      ({ stream, pc } = await remoteSource());
+    } else {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('このブラウザではカメラを使えません。');
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: options.facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      });
+    }
     const landmarker = await createLandmarker();
     dom.camVideo.srcObject = stream;
     await dom.camVideo.play();
-    await begin(stream, landmarker, options);
+    await waitForPicture(dom.camVideo);
+    await begin(stream, landmarker, options, pc);
   } catch (e) {
     stream?.getTracks().forEach((track) => track.stop());
-    const text = e?.name === 'NotAllowedError' ? 'カメラの使用が許可されませんでした。ブラウザの設定で、このページにカメラを許可してください。'
+    pc?.close();
+    const text = e?.name === 'Cancelled' ? ''
+      : e?.name === 'NotAllowedError' ? 'カメラの使用が許可されませんでした。ブラウザの設定で、このページにカメラを許可してください。'
       : e?.name === 'NotFoundError' ? 'カメラが見つかりませんでした。'
         : (e?.message || 'カメラを始められませんでした。');
     showMessage(text);
@@ -115,9 +125,20 @@ async function start() {
   }
 }
 
-async function begin(stream, landmarker, options) {
+// 映像の大きさが分かるまで待つ（別の端末から受け取るときは、最初のコマが届くまで少しかかる）
+async function waitForPicture(video, timeoutMs = 10000) {
+  const since = performance.now();
+  while (!video.videoWidth) {
+    if (performance.now() - since > timeoutMs) throw new Error('映像が届きませんでした。両方の端末でやり直してください。');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+async function begin(stream, landmarker, options, pc = null) {
   const video = dom.camVideo;
-  const scale = Math.min(1, CANVAS_LONG_SIDE / Math.max(video.videoWidth, video.videoHeight));
+  // 受け取る映像は、はじめ小さく届いてあとから大きくなるので、縮尺は最初の大きさに合わせず長辺を固定する
+  const fit = CANVAS_LONG_SIDE / Math.max(video.videoWidth, video.videoHeight);
+  const scale = pc ? fit : Math.min(1, fit);
   const W = Math.round(video.videoWidth * scale), H = Math.round(video.videoHeight * scale);
   dom.canvas.width = W;
   dom.canvas.height = H;
@@ -127,7 +148,7 @@ async function begin(stream, landmarker, options) {
   const t0 = performance.now();
   const now = () => (performance.now() - t0) / 1000;
   const s = {
-    options, stream, landmarker, now,
+    options, stream, landmarker, now, pc,
     watcher: new ShotWatcher(options),
     segments: [], shots: [], recorders: [], timers: [],
     running: true, frames: 0, lastStamp: 0, playing: null, wakeLock: null,
@@ -156,6 +177,13 @@ async function begin(stream, landmarker, options) {
   };
   record();
   s.timers.push(setTimeout(record, (SEGMENT_SECONDS / 2) * 1000));
+
+  // 撮る端末との接続が切れたら、止めて知らせる
+  pc?.addEventListener('connectionstatechange', () => {
+    if (session !== s || pc.connectionState !== 'failed') return;
+    stop();
+    showMessage('撮る端末との接続が切れました。両方の端末で、最初からやり直してください。');
+  });
 
   // 画面を点けたままにする（対応していれば）
   try { s.wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* 使えなくても続ける */ }
@@ -199,6 +227,7 @@ function stop() {
   for (const timer of s.timers) { clearTimeout(timer); clearInterval(timer); }
   for (const recorder of s.recorders) { try { recorder.onstop = null; recorder.stop(); } catch { /* 止まっていれば何もしない */ } }
   s.stream.getTracks().forEach((track) => track.stop());
+  s.pc?.close();
   s.wakeLock?.release?.().catch?.(() => {});
   try { s.landmarker.close(); } catch { /* 閉じられなくても支障なし */ }
   dom.replay.pause();
@@ -208,6 +237,97 @@ function stop() {
   dom.live.hidden = true;
   dom.setup.hidden = false;
 }
+
+// ---------------------------------------------------------------- 別の端末（撮る側）とつなぐ
+
+/** つなぐ手続きの途中の状態。手続きをしていないときは null */
+let pairing = null;
+
+function setPairStatus(text) {
+  dom.pairStatus.textContent = text;
+}
+
+// 合図を作って画面に出し、撮る端末の返事が貼り付けられてつながるまで待つ
+async function remoteSource() {
+  if (typeof RTCPeerConnection === 'undefined') throw new Error('このブラウザでは 2 台をつなげません。');
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  try {
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    const gotStream = new Promise((resolve) => {
+      pc.addEventListener('track', (e) => resolve(e.streams[0] ?? new MediaStream([e.track])), { once: true });
+    });
+    await pc.setLocalDescription(await pc.createOffer());
+    await waitForIce(pc);
+    const code = encodeSignal(pc.localDescription);
+    dom.pairOffer.value = code;
+    dom.pairText.value = '';
+    setPairStatus('');
+    dom.setup.hidden = true;
+    dom.pair.hidden = false;
+    await new Promise((resolve, reject) => { pairing = { pc, code, resolve, reject, busy: false }; });
+    const stream = await Promise.race([
+      gotStream,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('映像が届きませんでした。両方の端末でやり直してください。')), 5000)),
+    ]);
+    return { stream, pc };
+  } catch (e) {
+    pc.close();
+    throw e;
+  } finally {
+    pairing = null;
+    dom.pair.hidden = true;
+    dom.setup.hidden = false;
+  }
+}
+
+// 撮る端末の返事を受け取って、つなぐ
+async function applyAnswer(text) {
+  const p = pairing;
+  if (!p || p.busy) return;
+  let answer = null;
+  try {
+    answer = decodeSignal(text, 'answer');
+  } catch (e) {
+    setPairStatus(e.message);
+    return;
+  }
+  p.busy = true;
+  setPairStatus('つないでいます…');
+  try {
+    await p.pc.setRemoteDescription(answer);
+    await waitForConnection(p.pc);
+    p.resolve();
+  } catch (e) {
+    console.error(e);
+    p.reject(new Error('つながりませんでした。2 台が同じ Wi-Fi（またはテザリング）につながっているか確かめて、両方の端末で最初からやり直してください。'));
+  }
+}
+
+dom.pairCopy.addEventListener('click', async () => {
+  if (!pairing) return;
+  try {
+    await navigator.clipboard.writeText(pairing.code);
+    setPairStatus('コピーしました。撮る端末で「① 合図を貼り付け」を押してください。');
+  } catch {
+    dom.pairManual.open = true;
+    setPairStatus('コピーができませんでした。下の「うまくコピー・貼り付けできないとき」の欄から、長押しでコピーしてください。');
+  }
+});
+dom.pairPaste.addEventListener('click', async () => {
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    dom.pairManual.open = true;
+    setPairStatus('貼り付けができませんでした。下の「うまくコピー・貼り付けできないとき」の欄に、長押しで貼り付けてください。');
+    return;
+  }
+  applyAnswer(text);
+});
+dom.pairUse.addEventListener('click', () => applyAnswer(dom.pairText.value));
+dom.pairCancel.addEventListener('click', () => {
+  pairing?.reject(Object.assign(new Error('cancelled'), { name: 'Cancelled' }));
+});
 
 // ---------------------------------------------------------------- ショットの登録と再生
 
@@ -244,7 +364,10 @@ function tick() {
     const due = s.shots.find((shot) => !shot.played && shot.url && s.now() >= shot.dueAt);
     if (due) play(due);
   }
-  dom.status.textContent = `撮影中　${formatCountdown(s.now())}　見つけた球 ${s.shots.length ? s.shots[s.shots.length - 1].number : 0}`;
+  const received = !s.pc ? ''
+    : s.pc.connectionState === 'disconnected' ? '　撮る端末からの映像が止まっています'
+      : `　受信 ${dom.camVideo.videoWidth}×${dom.camVideo.videoHeight}`;
+  dom.status.textContent = `撮影中　${formatCountdown(s.now())}　見つけた球 ${s.shots.length ? s.shots[s.shots.length - 1].number : 0}${received}`;
   renderShots();
 }
 

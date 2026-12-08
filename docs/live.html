@@ -58,7 +58,7 @@
       <label>利き手 <select id="opt-hand"><option value="right">右</option><option value="left">左</option></select></label>
       <label>向き <select id="opt-view"></select></label>
       <label>遅らせる時間 <select id="opt-delay"></select></label>
-      <label>カメラ <select id="opt-camera"><option value="environment">背面（外側）</option><option value="user">前面（画面側）</option></select></label>
+      <label>カメラ <select id="opt-camera"><option value="environment">背面（外側）</option><option value="user">前面（画面側）</option><option value="remote">別の端末から受け取る（2 台）</option></select></label>
     </div>
     <button type="button" class="btn primary big" id="start">撮影を始める</button>
     <p class="muted small">映像はこの端末の中だけで使います。どこにも送信・保存されず、撮影をやめると消えます。</p>
@@ -70,9 +70,32 @@
         <li>「向き」は、打つ人に対してカメラが真横か真後ろかを選ぶ</li>
         <li>撮影中は画面を点けたままにする。充電しながらだと安心</li>
         <li>直射日光の下では端末が熱くなるので、日陰に置く</li>
+        <li>2 台で使うときは、撮る端末で下の「この端末をカメラにする」を開き、見る端末はカメラを「別の端末から受け取る」にする</li>
       </ul>
     </details>
+    <p class="center"><a href="cam.html">この端末をカメラにする（2 台で使う）→</a></p>
     <p class="center"><a href="./">← 撮った動画を選んで解析する</a></p>
+  </section>
+
+  <section class="card" id="pair" hidden>
+    <h2>撮る端末とつなぐ</h2>
+    <ol class="pair-steps">
+      <li>撮る端末（iPhone など）でこのアプリのライブ リプレイを開き、「この端末をカメラにする」を開く</li>
+      <li>この端末で <button type="button" class="btn primary" id="pair-copy">① 合図をコピー</button></li>
+      <li>撮る端末で「① 合図を貼り付け」→「② 返事をコピー」を押す</li>
+      <li>この端末で <button type="button" class="btn primary" id="pair-paste">② 返事を貼り付け</button></li>
+    </ol>
+    <p class="pair-status" id="pair-status" role="status"></p>
+    <details class="tips" id="pair-manual">
+      <summary>うまくコピー・貼り付けできないとき</summary>
+      <p class="muted small">この端末の合図（長押しで全部を選んでコピーできます）</p>
+      <textarea class="code-box" id="pair-offer" rows="3" readonly></textarea>
+      <p class="muted small">撮る端末の返事を、ここに貼り付けて「この内容でつなぐ」を押す</p>
+      <textarea class="code-box" id="pair-text" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <button type="button" class="btn small" id="pair-use">この内容でつなぐ</button>
+    </details>
+    <p class="muted small">2 台が同じ Apple アカウントで、Wi-Fi・Bluetooth・Handoff がオンなら、片方でコピーしたものをもう片方で貼り付けられます（数秒かかります）。2 台は同じ Wi-Fi か、テザリングでつないでください。</p>
+    <button type="button" class="btn" id="pair-cancel">やめる</button>
   </section>
 
   <div id="live" hidden>

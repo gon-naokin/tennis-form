@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#332977">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<title>カメラ（撮る側） | テニス フォームチェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="locked">
+
+<!-- 入口。パスワードが未設定か、この端末で一度通っていれば js/gate.js がすぐに閉じる -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="gate-cast" aria-hidden="true">
+      <img class="char" src="img/bear.png" alt="" width="307" height="360">
+      <img class="char bob" src="img/cat-serve.png" alt="" width="269" height="360">
+      <img class="char" src="img/girl-run.png" alt="" width="309" height="334">
+    </div>
+    <h1 class="gate-title">テニス フォームチェック</h1>
+    <p class="muted" id="gate-loading">読み込んでいます…</p>
+    <form id="gate-form" autocomplete="off" hidden>
+      <label class="gate-lead" for="gate-pass">あいことばを入れてね</label>
+      <input id="gate-pass" type="password" autocomplete="current-password" placeholder="パスワード" required>
+      <button type="submit" class="btn primary big" id="gate-submit">入る</button>
+      <p class="gate-error" id="gate-error" role="alert" hidden>パスワードが違います。</p>
+    </form>
+  </div>
+</div>
+
+<header class="top">
+  <div class="container top-inner">
+    <div>
+      <p class="eyebrow">テニス フォームチェック</p>
+      <h1>カメラ（撮る側）</h1>
+      <p class="lead">この端末で撮った映像を、見る側の端末へ直接送ります。</p>
+    </div>
+    <img class="char char-top" src="img/star-ball.png" alt="" width="360" height="210">
+  </div>
+</header>
+
+<main class="container">
+  <p class="msg" id="cam-msg" role="alert" hidden></p>
+
+  <section class="card">
+    <h2>見る端末とつなぐ</h2>
+    <div class="live-opts">
+      <label>カメラ <select id="cam-facing"><option value="environment">背面（外側）</option><option value="user">前面（画面側）</option></select></label>
+    </div>
+    <ol class="pair-steps">
+      <li>見る端末（iPad など）で、ライブ リプレイのカメラを「別の端末から受け取る」にして「撮影を始める」を押し、「① 合図をコピー」を押す</li>
+      <li>この端末で <button type="button" class="btn primary" id="cam-paste">① 合図を貼り付け</button></li>
+      <li>この端末で <button type="button" class="btn primary" id="cam-copy" disabled>② 返事をコピー</button></li>
+      <li>見る端末で「② 返事を貼り付け」を押す</li>
+    </ol>
+    <p class="pair-status" id="cam-status" role="status"></p>
+    <video class="cam-preview" id="cam-preview" playsinline muted hidden></video>
+    <details class="tips" id="cam-manual">
+      <summary>うまくコピー・貼り付けできないとき</summary>
+      <p class="muted small">見る端末の合図を、ここに貼り付けて「この内容で進む」を押す</p>
+      <textarea class="code-box" id="cam-text" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <button type="button" class="btn small" id="cam-use">この内容で進む</button>
+      <p class="muted small">この端末の返事（長押しで全部を選んでコピーできます）</p>
+      <textarea class="code-box" id="cam-answer" rows="3" readonly></textarea>
+    </details>
+    <p class="muted small">2 台が同じ Apple アカウントで、Wi-Fi・Bluetooth・Handoff がオンなら、片方でコピーしたものをもう片方で貼り付けられます（数秒かかります）。2 台は同じ Wi-Fi か、テザリングでつないでください。</p>
+    <p class="muted small">映像は見る端末にだけ直接送ります。ほかのどこにも送信・保存しません。撮影中は、この画面を開いたままにしてください。</p>
+    <button type="button" class="btn" id="cam-reset">最初からやり直す</button>
+    <p class="center"><a href="live.html">← ライブ リプレイに戻る</a></p>
+  </section>
+</main>
+
+<script type="module" src="js/gate.js"></script>
+<script type="module" src="js/cam.js"></script>
+</body>
+</html>

@@ -43,6 +43,15 @@
 - **実機での確認が要ります。** 計算部分はテストがありますが、カメラ・録画・再生は端末ごとに挙動が違います。開発機では、仮の映像を流して録画から再生までが動くことだけ確かめています。
 - **映るのは 1 人だけにします。** 複数人が映ると、誰の骨格を読むかは決められません。
 
+### 2 台で使う（撮る端末と見る端末を分ける）
+
+iPhone を三脚に立てて撮り、iPad で見る、という使い方です。撮る端末は `docs/cam.html`（「この端末をカメラにする」）、見る端末はライブ リプレイのカメラを「別の端末から受け取る」にします。
+
+- **映像は 2 台の間で直接送ります（WebRTC）。** 仲介のサービスや中継のサーバーは使いません。そのため、2 台は同じ Wi-Fi か、テザリングでつながっている必要があります。
+- **つなぐための合図は、コピーと貼り付けで渡します。** 見る端末で「① 合図をコピー」→ 撮る端末で「① 合図を貼り付け」「② 返事をコピー」→ 見る端末で「② 返事を貼り付け」。同じ Apple アカウントの端末どうしなら、片方でコピーしたものをもう片方で貼り付けられます（ユニバーサルクリップボード。Wi-Fi・Bluetooth・Handoff がオンのとき）。合図は長い文字なので、うまく渡らないときはメッセージや AirDrop で送って手で貼り付けることもできます。
+- **骨格を読むのも、録画も、再生も、見る端末がします。** 撮る端末は映像を送るだけです。
+- **実機での確認が要ります。** 開発機では、同じパソコンの 2 つのタブの間で、接続・受け取り・遅らせ再生・切断時の案内までを確かめています。端末 2 台の間（とくにコートのテザリング）でつながるかは未確認です。
+
 ## フォームのチェックの目安
 
 コメントは、角度が目安から外れたときに決まった文を出す仕組みです（AI による文章生成ではありません）。目安は、下の「プロの参考値」の分布にゆとりを足して決めています。数値と文は `docs/js/coaching.js` の `GUIDE` と `CHECKS` にまとまっているので、班の教え方に合わせて書き換えられます。
@@ -83,7 +92,7 @@ node tools/build-pro-reference.mjs --keypoints <keypoints フォルダ> --meta <
 
 ## プライバシー
 
-動画は端末の中だけで処理し、どこにも送信・保存しません。外部から読み込むのは次の 3 つだけです。
+動画は端末の中だけで処理し、どこにも送信・保存しません（ライブ リプレイを 2 台で使うときだけ、撮る端末から見る端末へ映像を直接送ります）。外部から読み込むのは次の 3 つだけです。
 
 - 骨格検出ライブラリ MediaPipe Tasks Vision（cdn.jsdelivr.net、版は `docs/js/app.js` の `MP_VERSION` で固定）
 - 骨格モデル `pose_landmarker_full`（storage.googleapis.com）
@@ -99,10 +108,10 @@ python -m http.server 8788 --directory tennis-form/docs
 
 ## テスト
 
-角度計算、サーブ検出、フォームのチェックの判定、プロのデータの集計、ライブ リプレイの球の検出のテストです。
+角度計算、サーブ検出、フォームのチェックの判定、プロのデータの集計、ライブ リプレイの球の検出、2 台をつなぐ合図のテストです。
 
 ```
-node --test tennis-form/tests/pose-math.test.mjs tennis-form/tests/coaching.test.mjs tennis-form/tests/pro-reference.test.mjs tennis-form/tests/compare.test.mjs tennis-form/tests/gate.test.mjs tennis-form/tests/strokes.test.mjs tennis-form/tests/live.test.mjs
+node --test tennis-form/tests/pose-math.test.mjs tennis-form/tests/coaching.test.mjs tennis-form/tests/pro-reference.test.mjs tennis-form/tests/compare.test.mjs tennis-form/tests/gate.test.mjs tennis-form/tests/strokes.test.mjs tennis-form/tests/live.test.mjs tennis-form/tests/link.test.mjs
 ```
 
 ## GitHub Pages で公開する
@@ -124,6 +133,8 @@ node --test tennis-form/tests/pose-math.test.mjs tennis-form/tests/coaching.test
 | `docs/live.html`・`docs/js/live.js` | ライブ リプレイの画面（カメラ、録画、遅らせ再生） |
 | `docs/js/live-core.js` | 撮りながら球を見つける計算、録画の区切りの選び方 |
 | `docs/js/landmarker.js` | 骨格検出の読み込み（ライブ リプレイ用） |
+| `docs/cam.html`・`docs/js/cam.js` | 2 台で使うときの撮る側（カメラの映像を見る端末へ送る） |
+| `docs/js/link.js` | 2 台をつなぐ合図の作り方・読み方 |
 | `docs/data/pro-reference.json` | プロの参考値（集計結果） |
 | `tools/` | プロの公開データから参考値を集計する道具 |
 | `tests/` | 計算・判定・集計のテスト |
